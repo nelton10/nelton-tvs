@@ -145,7 +145,7 @@
     }
 
     var view = {
-        show: function () { if (!root) build(); visible = true; TV.bg("", "dark"); paint(); if (D.prefold) D.prefold(); },
+        show: function () { if (!root) build(); visible = true; TV.bg("", "dark"); paint(); if (D.prefold) D.prefold(); if (D.loadDeferredVod) D.loadDeferredVod().then(function (loaded) { if (loaded && visible && query.length >= 2) run(); }); },
         hide: function () { visible = false; TV.$("bg").classList.remove("is-dark"); document.body.classList.remove("in-results"); },
         enter: function () { zone = "field"; paint(); },
         blur: function () { paint(); },

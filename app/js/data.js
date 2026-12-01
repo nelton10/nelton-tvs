@@ -126,7 +126,7 @@
     /* liveOnly (a device with little memory, the automatic refresh): its channels only, the movies and series from before
        stay. Reading 100,000 movies again while the old ones are still in memory is what Android stopped the page for. */
     function loadXtream(src, progress, liveOnly) {
-        var prevC = cats[src.id], keepVod = !!(liveOnly && prevC && prevC.movies && prevC.series && (prevC.movies.items.length || prevC.series.items.length));
+        var prevC = cats[src.id], keepVod = !!(liveOnly && prevC && prevC.movies && prevC.series && (prevC._vodDeferred || prevC.movies.items.length || prevC.series.items.length));
         var out = { id: src.id, v: CATALOG_V, at: Date.now(), type: "xtream", live: { cats: [], chans: [] }, movies: { cats: [], items: [] }, series: { cats: [], items: [] }, failed: {} };
         function lists(what) {
             return function (r) {
@@ -451,7 +451,7 @@
         var prev = cats[src.id], failed = c.failed || {}, missed = [];
         delete c.failed;
         var vodKept = !!(c.keptVod && prev);
-        if (vodKept) { c.movies = prev.movies; c.series = prev.series; }      // a refresh of the channels only (liveOnly)
+        if (vodKept) { c.movies = prev.movies; c.series = prev.series; if (prev._vodDeferred) c._vodDeferred = true; } // channel refresh keeps cached VOD lazy
         delete c.keptVod;
         ["movies", "series"].forEach(function (k) {
             var had = prev && prev[k] && prev[k].items && prev[k].items.length || 0;
@@ -531,7 +531,7 @@
     function saveNow(c, vodKept) {
         var id = c.id, saved = { movies: false, series: false };
         // the movies and series did not change (a refresh of the channels only): their saved copies stay as they are
-        if (vodKept) { saved = { movies: true, series: true }; return saveHead(); }
+        if (vodKept || c._vodDeferred) { saved = { movies: true, series: true }; return saveHead(); }
         // Room first: the previous copy goes before the new one is written
         return Promise.all([TV.idb.del("catm:" + id), TV.idb.del("cats:" + id)]).then(function () {
             return TV.idb.set("catm:" + id, pack(c.movies, "movies", id));
@@ -552,12 +552,16 @@
             });
         }
     }
-    function readCatalog(id) {
+    function readCatalog(id, deferVod) {
         return TV.idb.get("cat:" + id).then(function (c) {
             if (!c || !c.live) return null;
             if (!c.parts) return c;
+            c.live = unpack(c.live, "live", id);
+            if (deferVod && c.parts >= 3 && c.saved && c.saved.movies && c.saved.series) {
+                c.movies = { cats: [], items: [] }; c.series = { cats: [], items: [] }; c._vodDeferred = true;
+                return c;
+            }
             return Promise.all([TV.idb.get("catm:" + id), TV.idb.get("cats:" + id)]).then(function (r) {
-                c.live = unpack(c.live, "live", id);
                 c.movies = r[0] ? unpack(r[0], "movies", id) : null;
                 c.series = r[1] ? unpack(r[1], "series", id) : null;
                 if (c.parts < 3 && (!c.movies || !c.series)) return null;
@@ -565,12 +569,30 @@
             });
         });
     }
+    var deferredVod = null;
+    function loadDeferredVod() {
+        var ids = Object.keys(cats).filter(function (id) { return cats[id] && cats[id]._vodDeferred; });
+        if (!ids.length) return Promise.resolve(false);
+        if (deferredVod) return deferredVod;
+        deferredVod = Promise.all(ids.map(function (id) {
+            return Promise.all([TV.idb.get("catm:" + id), TV.idb.get("cats:" + id)]).then(function (r) {
+                var c = cats[id];
+                if (!c || !c._vodDeferred) return;
+                c.movies = r[0] ? unpack(r[0], "movies", id) : { cats: [], items: [] };
+                c.series = r[1] ? unpack(r[1], "series", id) : { cats: [], items: [] };
+                delete c._vodDeferred;
+            });
+        })).then(function () { deferredVod = null; rebuild(); return true; }, function (e) {
+            deferredVod = null; TV.log("deferred movies and series: " + e.message); return false;
+        });
+        return deferredVod;
+    }
 
     /* At start-up: what is saved shows at once, sources older than 6 hours are refreshed after */
     function start(progress) {
         var list = sources();
         return (TV.epg && TV.epg.prune ? TV.epg.prune() : Promise.resolve()).then(function () { return Promise.all(list.map(function (s) {
-            return readCatalog(s.id).then(function (c) {
+            return readCatalog(s.id, s.id === "nelton-test-playlist").then(function (c) {
                 // a Stremio account gives no catalog (one saved by an earlier version of APL TV is left out)
                 if (c && s.type === "stremio") { c.movies = { cats: [], items: [] }; c.series = { cats: [], items: [] }; }
                 if (c) cats[s.id] = c;
@@ -1585,6 +1607,7 @@
             return "";
         },
         sources: sources, addSource: addSource, removeSource: removeSource, updateSource: updateSource, normServer: normServer, xtreamFromUrl: xtreamFromUrl,
+        loadDeferredVod: loadDeferredVod,
         loadSource: loadSource, finished: finished, start: start, refresh: refresh, prefold: prefold, big: function () { return Object.keys(cats).some(function (k) { return big(cats[k]); }); }, loadingOf: function (id) { return loading[id] || null; }, catalogOf: function (id) { return cats[id] || null; }, onChange: onChange, rebuild: rebuild, xAuth: xAuth, regroup: function () { groupCache = {}; },
         stillComing: function (id) { return !!behind[id]; },
         catalog: function () { return merged; },

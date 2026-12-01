@@ -202,6 +202,7 @@
             show: function () {
                 if (!root) build();
                 visible = true;
+                if (D.loadDeferredVod) D.loadDeferredVod();
                 if (dirty) render(true); else { paintChips(); if (coverStale) grid.refreshCard(grid.index); grid.draw(); }
                 coverStale = false;
                 TV.bg("", "dark");
