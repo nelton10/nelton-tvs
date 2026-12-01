@@ -1,4 +1,4 @@
-const PROVIDER_HOST = "ss.bsn12.online";
+const PROVIDER_HOSTS = ["ss.bsn12.online", "bsn12.online"];
 const STREAM_HOST = "bsn12.online";
 
 function rewriteMediaUrl(value, base, origin) {
@@ -9,26 +9,58 @@ function rewriteMediaUrl(value, base, origin) {
     return value;
   }
   if (target.protocol !== "http:" && target.protocol !== "https:") return value;
-  if (target.hostname.toLowerCase() === STREAM_HOST) {
+  const host = target.hostname.toLowerCase();
+  if (PROVIDER_HOSTS.indexOf(host) >= 0 && target.pathname.toLowerCase() === "/get.php") {
+    return origin + "/api/playlist?url=" + encodeURIComponent(target.href);
+  }
+  if (host === STREAM_HOST) {
     target.protocol = "https:";
     return target.href;
-  }
-  if (target.hostname.toLowerCase() === PROVIDER_HOST && target.pathname.toLowerCase() === "/get.php") {
-    return origin + "/api/playlist?url=" + encodeURIComponent(target.href);
   }
   return value;
 }
 
-function rewritePlaylist(text, base, origin) {
-  return text.split(/\r?\n/).map(function (line) {
-    if (!line) return line;
-    if (line.charAt(0) === "#") {
-      return line.replace(/URI=(['"])(.*?)\1/g, function (all, quote, uri) {
-        return "URI=" + quote + rewriteMediaUrl(uri, base, origin) + quote;
-      });
+function rewriteLine(line, base, origin) {
+  if (!line) return line;
+  if (line.charAt(0) === "#") {
+    return line.replace(/URI=(['"])(.*?)\1/g, function (all, quote, uri) {
+      return "URI=" + quote + rewriteMediaUrl(uri, base, origin) + quote;
+    });
+  }
+  return rewriteMediaUrl(line.trim(), base, origin);
+}
+
+function rewritePlaylistStream(body, base, origin) {
+  let pending = "";
+  return body
+    .pipeThrough(new TextDecoderStream())
+    .pipeThrough(new TransformStream({
+      transform(chunk, controller) {
+        const lines = (pending + chunk).split("\n");
+        pending = lines.pop();
+        for (const line of lines) controller.enqueue(rewriteLine(line.replace(/\r$/, ""), base, origin) + "\n");
+      },
+      flush(controller) {
+        if (pending) controller.enqueue(rewriteLine(pending.replace(/\r$/, ""), base, origin));
+      },
+    }))
+    .pipeThrough(new TextEncoderStream());
+}
+
+async function validM3U(stream) {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let prefix = "";
+  try {
+    while (prefix.length < 4096) {
+      const part = await reader.read();
+      if (part.done) break;
+      prefix += decoder.decode(part.value, { stream: true });
     }
-    return rewriteMediaUrl(line.trim(), base, origin);
-  }).join("\n");
+  } finally {
+    reader.cancel().catch(function () {});
+  }
+  return /#EXTM3U|#EXTINF/i.test(prefix.slice(0, 4096));
 }
 
 export async function onRequestGet({ request }) {
@@ -40,7 +72,7 @@ export async function onRequestGet({ request }) {
     return new Response("Invalid playlist URL", { status: 400 });
   }
 
-  if (target.protocol !== "http:" || target.hostname.toLowerCase() !== PROVIDER_HOST || target.pathname.toLowerCase() !== "/get.php") {
+  if (target.protocol !== "http:" || PROVIDER_HOSTS.indexOf(target.hostname.toLowerCase()) < 0 || target.pathname.toLowerCase() !== "/get.php") {
     return new Response("Playlist host not allowed", { status: 403 });
   }
   const query = target.searchParams;
@@ -57,9 +89,10 @@ export async function onRequestGet({ request }) {
     if (!upstream.ok) return new Response("Playlist provider returned HTTP " + upstream.status, { status: upstream.status });
     if (!/mpegurl|audio|octet-stream|text\//i.test(type)) return new Response("Provider did not return a playlist", { status: 502 });
 
-    const text = await upstream.text();
-    if (!/#EXTM3U|#EXTINF/i.test(text.slice(0, 4096))) return new Response("Provider response is not an M3U playlist", { status: 502 });
-    const body = rewritePlaylist(text, upstream.url || target.href, requestUrl.origin);
+    if (!upstream.body) return new Response("Provider returned an empty playlist", { status: 502 });
+    const [check, playlist] = upstream.body.tee();
+    if (!(await validM3U(check))) return new Response("Provider response is not an M3U playlist", { status: 502 });
+    const body = rewritePlaylistStream(playlist, upstream.url || target.href, requestUrl.origin);
     return new Response(body, {
       status: 200,
       headers: {

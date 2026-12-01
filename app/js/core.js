@@ -313,7 +313,7 @@
         if (!TV.PREVIEW || !global.location || !/^https?:\/\//i.test(String(url || ""))) return url;
         try {
             var u = new URL(url, global.location.href);
-            if (u.hostname.toLowerCase() === "ss.bsn12.online" && u.pathname.toLowerCase() === "/get.php") {
+            if ((u.hostname.toLowerCase() === "ss.bsn12.online" || u.hostname.toLowerCase() === "bsn12.online") && u.pathname.toLowerCase() === "/get.php") {
                 return global.location.origin + "/api/playlist?url=" + encodeURIComponent(u.href);
             }
         } catch (e) {}

@@ -1,8 +1,8 @@
 {
- "version": "1.4.22",
+ "version": "1.4.23",
  "loader": 1,
  "reinstall": "1.0.1",
- "notes": "Start the browser on live channels and enable mouse and touch navigation",
+ "notes": "Load the complete IPTV playlist instead of the 8-channel test feed",
  "platforms": {
   "tizen": {
    "reinstall": "1.0.1"
