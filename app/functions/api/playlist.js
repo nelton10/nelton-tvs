@@ -1,4 +1,4 @@
-const PROVIDER_HOSTS = ["ss.bsn12.online", "bsn12.online"];
+const PROVIDER_HOSTS = ["ss.bsn12.online", "bsn12.online", "cdn4k.net"];
 const STREAM_HOST = "bsn12.online";
 
 function rewriteMediaUrl(value, base, origin) {
