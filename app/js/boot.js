@@ -18,7 +18,7 @@
     "use strict";
 
     var LOADER = 1;
-    var REPO = "Knikt/APL-TV";
+    var REPO = "nelton10/nelton-tvs";
     var BRANCH = "main";
     var BUILD = global.TV_BUILD || { version: "0", scripts: [], styles: [] };
     var RAW = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/app/";

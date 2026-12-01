@@ -138,7 +138,7 @@ if release:
     repo = os.environ.get("GITHUB_REPOSITORY") or "Knikt/APL-TV"
     manifest = {
         "id": APP_ID, "version": version, "type": "web", "title": "APL TV",
-        "appDescription": "Live TV, movies and series from your own playlists, in the style of Apple TV",
+        "appDescription": "TV ao vivo e mídia das suas próprias playlists",
         "iconUri": "https://raw.githubusercontent.com/%s/main/app/icon.png" % repo,
         "sourceUrl": "https://github.com/%s" % repo, "rootRequired": False,
         "ipkUrl": "https://github.com/%s/releases/download/v%s/%s" % (repo, version, os.path.basename(ipk)),

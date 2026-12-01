@@ -16,30 +16,26 @@
 
     var TV = global.TV, S = TV.smart, T = TV.t;
     var MAX_AGE = (TV.SMALL ? 24 : 6) * 3600 * 1000;    // a device with little memory: once a day (core.js TV.SMALL)
-    var CATALOG_V = 4;          // refresh the seeded catalog after correcting the playlist format
+    var CATALOG_V = 5;          // refresh the bundled test playlist and the cached startup catalog
 
     /* ---------- sources ---------- */
     function sources() {
         var list = TV.load("sources", []) || [];
         var preset = list.filter(function (s) { return s.id === "nelton-test-playlist"; })[0];
-        if (preset && preset.type === "m3u" && !/[?&]category=/i.test(preset.url || "")) {
-            preset.url = "http://ss.bsn12.online/get.php?username=nelton0001&password=1q2w3e4r&type=ss&output=ts&category=TV%20AO%20VIVO";
+        /* Test fork preset. This URL is intentionally public in the repository; use only a disposable test account.
+           Make it available on new and existing installs, while keeping any other saved playlists. */
+        var presetUrl = "http://ss.bsn12.online/get.php?username=nelton0001&password=1q2w3e4r&type=ss&output=ts&category=TV%20AO%20VIVO";
+        if (!preset) {
+            preset = { id: "nelton-test-playlist", type: "m3u", name: "Minha lista de teste", url: presetUrl };
+            list.unshift(preset);
+            TV.save("sources", list);
+        } else if (preset.type !== "m3u" || preset.url !== presetUrl || preset.off) {
+            preset.type = "m3u";
+            preset.url = presetUrl;
+            delete preset.off;
             TV.save("sources", list);
         }
-        /* Test fork preset. This URL is intentionally public in the repository; use only a disposable test account.
-           Seed once on a fresh install, and never replace a playlist the user has already added. */
-        if (TV.load("neltonTestPlaylistSeeded", false) !== true) {
-            if (!list.length) {
-                list.push({
-                    id: "nelton-test-playlist",
-                    type: "m3u",
-                    name: "Minha lista de teste",
-                    url: "http://ss.bsn12.online/get.php?username=nelton0001&password=1q2w3e4r&type=ss&output=ts&category=TV%20AO%20VIVO"
-                });
-                TV.save("sources", list);
-            }
-            TV.save("neltonTestPlaylistSeeded", true);
-        }
+        TV.save("neltonTestPlaylistSeeded", true);
         return list;
     }
     /* Watched: 94 % of an episode; a movie in its last 10 minutes or past 90 % (#42: leaving a movie in its end credits,
@@ -588,9 +584,11 @@
                 sequence(partial, function (s) { return loadSource(s, function () {}).catch(function (e) { TV.log("background " + s.name + ": " + e.message); }); }).then(rebuild);
             }, 4000);
             rebuild();
-            if (!missing.length) return;
-            return sequence(missing, function (s) { return loadSource(s, progress, true).catch(function (e) { TV.log("load " + s.name + ": " + e.message); TV.toast(s.name + " : " + e.message, true); }); })
-                .then(rebuild);
+            if (missing.length) {
+                TV.log("loading " + missing.length + " playlist(s) in the background");
+                sequence(missing, function (s) { return loadSource(s, progress, true).catch(function (e) { TV.log("load " + s.name + ": " + e.message); TV.toast(s.name + " : " + e.message, true); }); })
+                    .then(rebuild);
+            }
         }).then(function () {
             // and the ones saved unfinished (closed while a big portal was loading, or its movies did not come)
             var old = sources().filter(function (s) { return !s.off && cats[s.id] && (cats[s.id].unfinished || Date.now() - (cats[s.id].at || 0) > MAX_AGE || (cats[s.id].v || 1) < CATALOG_V); });
