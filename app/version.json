@@ -1,8 +1,8 @@
 {
- "version": "1.4.24",
+ "version": "1.4.25",
  "loader": 1,
  "reinstall": "1.0.1",
- "notes": "Load the full IPTV playlist directly from its HTTPS CORS-enabled host",
+ "notes": "Load the full playlist before Live TV starts its channel preview",
  "platforms": {
   "tizen": {
    "reinstall": "1.0.1"

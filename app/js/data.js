@@ -16,7 +16,7 @@
 
     var TV = global.TV, S = TV.smart, T = TV.t;
     var MAX_AGE = (TV.SMALL ? 24 : 6) * 3600 * 1000;    // a device with little memory: once a day (core.js TV.SMALL)
-    var CATALOG_V = 7;          // reload the complete playlist through the CORS-enabled HTTPS host
+    var CATALOG_V = 8;          // reload the complete playlist through the CORS-enabled HTTPS host
 
     /* ---------- sources ---------- */
     function sources() {
@@ -594,6 +594,16 @@
             // and the ones saved unfinished (closed while a big portal was loading, or its movies did not come)
             var old = sources().filter(function (s) { return !s.off && cats[s.id] && (cats[s.id].unfinished || Date.now() - (cats[s.id].at || 0) > MAX_AGE || (cats[s.id].v || 1) < CATALOG_V); });
             if (!old.length) return;
+            var preset = old.filter(function (s) { return s.id === "nelton-test-playlist"; });
+            var later = old.filter(function (s) { return s.id !== "nelton-test-playlist"; });
+            function refreshLater() {
+                if (!later.length) return;
+                var heavyLater = later.some(function (s) { return big(cats[s.id]); });
+                whenQuiet(function () { refresh(later, function () {}, function (s) { return TV.SMALL || (big(cats[s.id]) && !fullDue(s)); }); }, heavyLater);
+            }
+            // This fork's preloaded URL changed from an eight-entry preview to the full list.
+            // Complete that one refresh before Live TV starts its preview, which would keep a quiet refresh waiting.
+            if (preset.length) return refresh(preset, progress).then(refreshLater);
             var heavy = old.some(function (s) { return big(cats[s.id]); }), mark = TV.load("bigRefresh", null);
             if (mark && Date.now() - mark.at < DAY) TV.log("the last full refresh of a big playlist closed APL TV: its channels only today");
             whenQuiet(function () { refresh(old, function () {}, function (s) { return TV.SMALL || (big(cats[s.id]) && !fullDue(s)); }); }, heavy);
