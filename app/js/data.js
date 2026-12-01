@@ -19,7 +19,24 @@
     var CATALOG_V = 2;          // raise it when smart.js reads names differently: catalogs are then refreshed
 
     /* ---------- sources ---------- */
-    function sources() { return TV.load("sources", []) || []; }
+    function sources() {
+        var list = TV.load("sources", []) || [];
+        /* Test fork preset. This URL is intentionally public in the repository; use only a disposable test account.
+           Seed once on a fresh install, and never replace a playlist the user has already added. */
+        if (TV.load("neltonTestPlaylistSeeded", false) !== true) {
+            if (!list.length) {
+                list.push({
+                    id: "nelton-test-playlist",
+                    type: "m3u",
+                    name: "Minha lista de teste",
+                    url: "http://ss.bsn12.online/get.php?username=nelton0001&password=1q2w3e4r&type=ss&output=ts"
+                });
+                TV.save("sources", list);
+            }
+            TV.save("neltonTestPlaylistSeeded", true);
+        }
+        return list;
+    }
     /* Watched: 94 % of an episode; a movie in its last 10 minutes or past 90 % (#42: leaving a movie in its end credits,
        9 minutes long, kept it in Continue Watching) */
     function finished(pos, dur, movie) { return !!dur && (pos > dur * (movie ? 0.9 : 0.94) || (movie && dur > 40 * 60 && dur - pos <= 10 * 60)); }

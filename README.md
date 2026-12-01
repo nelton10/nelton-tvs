@@ -17,7 +17,7 @@ Created by **Knikt** (Gero Corp.), the maker of [APL Launcher](https://github.co
 
 ---
 
-> **APL TV is only a player.** It comes with no channels, no playlists and no provider: you add your own. Only use it with content you have the right to watch.
+> **Test fork notice:** this copy seeds one IPTV test playlist on a fresh install. Its URL and login are public in this repository, so anyone can use the test account. Remove the preset before using this project beyond testing. The upstream APL TV project ships no channels, playlists or provider. Only use sources you are authorized to access.
 
 ## What's new
 
