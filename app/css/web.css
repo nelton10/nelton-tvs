@@ -1,0 +1,9 @@
+/* Browser presentation for the PC preview. TV and Android apps keep their
+   original 1920x1080 canvas; desktop browsers scale it to the available view. */
+html.is-web { width: 100vw; height: 100vh; overflow: hidden; }
+html.is-web body { transform: scale(var(--web-scale, 1)); transform-origin: top left; }
+html.is-web #av { display: none; }
+html.is-web .pvideo { z-index: 2; }
+@media (max-aspect-ratio: 4/3) {
+    html.is-web body { transform-origin: top left; }
+}
