@@ -14,6 +14,7 @@
     var av = global.webapis && global.webapis.avplay;
     var useAv = !!av && !TV.PREVIEW;
     var video = null;
+    var browserHls = null;
     var cur = null;            // { url, opts, token }
     var token = 0, rect = null, watchdog = null, lastTime = 0, buffering = false;
     var FULL = [0, 0, 1920, 1080];
@@ -75,7 +76,17 @@
     function setSource(v, url, opts) {
         v.removeAttribute("src");
         while (v.firstChild) v.removeChild(v.firstChild);
+        if (browserHls) { try { browserHls.destroy(); } catch (e) {} browserHls = null; }
         var kind = adaptiveKind(url);
+        if (TV.PREVIEW && kind === "m3u8" && global.Hls && global.Hls.isSupported()) {
+            browserHls = new global.Hls({ enableWorker: true, lowLatencyMode: true });
+            browserHls.on(global.Hls.Events.ERROR, function (event, data) {
+                if (data && data.fatal) TV.log("HLS: " + (data.details || data.type || "stream error"));
+            });
+            browserHls.loadSource(url);
+            browserHls.attachMedia(v);
+            return;
+        }
         if (!TV.WEBOS || !kind) { v.src = url; return; }
         var o = { option: {} };
         if (kind) o.option.adaptiveStreaming = { maxWidth: 3840, maxHeight: 2160, adaptiveResolution: true, seamlessPlay: true, bps: { start: 40000000 } };
@@ -412,6 +423,7 @@
         token++;
         clearTimeout(watchdog); clearTimeout(retryTimer); clearInterval(stallTimer);
         closeAv();
+        if (browserHls) { try { browserHls.destroy(); } catch (e) {} browserHls = null; }
         shelved = null;
         if (video) {
             video._token = 0; textOff(); lgShow(false);

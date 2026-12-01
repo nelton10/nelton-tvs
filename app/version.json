@@ -1,8 +1,8 @@
 {
- "version": "1.4.19",
+ "version": "1.4.20",
  "loader": 1,
  "reinstall": "1.0.1",
- "notes": "Add browser interface access to Android APK downloads",
+ "notes": "Fix live playlist loading and HLS playback in web preview",
  "platforms": {
   "tizen": {
    "reinstall": "1.0.1"

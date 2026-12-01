@@ -309,6 +309,19 @@
             .replace(/\/\/[^\/\s"@]+:[^\/\s"@]+@/g, "//***@");
     };
 
+    /* Read the provider's small M3U through Pages to bridge its missing CORS header.
+       Video stays on the provider's HTTPS host and streams directly to the browser. */
+    TV.webPlaylistUrl = function (url) {
+        if (!TV.PREVIEW || !global.location || !/^https?:\/\//i.test(String(url || ""))) return url;
+        try {
+            var u = new URL(url, global.location.href);
+            if (u.hostname.toLowerCase() === "ss.bsn12.online" && u.pathname.toLowerCase() === "/get.php") {
+                return global.location.origin + "/api/playlist?url=" + encodeURIComponent(u.href);
+            }
+        } catch (e) {}
+        return url;
+    };
+
     /* ---------- HTTP ----------
        Direct first. If the screen refuses to read the answer (status 0: no CORS headers on the provider,
        or a compressed file the page cannot open), the helper service fetches it (helper.js). */
@@ -318,7 +331,9 @@
             var x = new XMLHttpRequest(), done = false;
             var timer = setTimeout(function () { if (done) return; done = true; try { x.abort(); } catch (e) {} reject(new Error("timeout")); }, opts.timeout || 30000);
             try {
-                x.open(opts.method || "GET", url, true);
+                var requestUrl = url;
+                if (TV.PREVIEW && TV.webPlaylistUrl) requestUrl = TV.webPlaylistUrl(url);
+                x.open(opts.method || "GET", requestUrl, true);
                 if (opts.type) x.responseType = opts.type;
                 if (opts.headers) Object.keys(opts.headers).forEach(function (h) { x.setRequestHeader(h, opts.headers[h]); });
                 x.onreadystatechange = function () {
@@ -425,7 +440,7 @@
     }
     TV.fetchText = function (url, opts) {
         opts = opts || {};
-        var proxy = !!(TV.helper && !opts.noProxy);
+        var proxy = !TV.PREVIEW && !!(TV.helper && !opts.noProxy);
         // A server known to refuse the screen's own request: straight the way that worked
         if (proxy && TV.uaFor(url)) return askAgain(url, opts, 0, "").catch(function (e) {
             if (e.status) throw e;

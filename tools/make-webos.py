@@ -40,6 +40,8 @@ os.makedirs(app_dir); os.makedirs(svc_dir)
 SKIP_TOP = {"config.xml", "service", "version.json", ".manifest.tmp", "author-signature.xml", "signature1.xml"}
 def skip(rel):
     rel = rel.replace("\\", "/")
+    if rel.startswith("functions/") or rel in ("js/hls.min.js", "js/HLSJS-LICENSE.txt"):
+        return True
     if rel.split("/")[0] in SKIP_TOP or rel.endswith(".wgt"):
         return True
     if rel in ("js/keys.local.js", "js/dev.local.js", "js/keys.example.js"):

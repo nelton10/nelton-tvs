@@ -16,11 +16,16 @@
 
     var TV = global.TV, S = TV.smart, T = TV.t;
     var MAX_AGE = (TV.SMALL ? 24 : 6) * 3600 * 1000;    // a device with little memory: once a day (core.js TV.SMALL)
-    var CATALOG_V = 2;          // raise it when smart.js reads names differently: catalogs are then refreshed
+    var CATALOG_V = 4;          // refresh the seeded catalog after correcting the playlist format
 
     /* ---------- sources ---------- */
     function sources() {
         var list = TV.load("sources", []) || [];
+        var preset = list.filter(function (s) { return s.id === "nelton-test-playlist"; })[0];
+        if (preset && preset.type === "m3u" && !/[?&]category=/i.test(preset.url || "")) {
+            preset.url = "http://ss.bsn12.online/get.php?username=nelton0001&password=1q2w3e4r&type=ss&output=ts&category=TV%20AO%20VIVO";
+            TV.save("sources", list);
+        }
         /* Test fork preset. This URL is intentionally public in the repository; use only a disposable test account.
            Seed once on a fresh install, and never replace a playlist the user has already added. */
         if (TV.load("neltonTestPlaylistSeeded", false) !== true) {
@@ -29,7 +34,7 @@
                     id: "nelton-test-playlist",
                     type: "m3u",
                     name: "Minha lista de teste",
-                    url: "http://ss.bsn12.online/get.php?username=nelton0001&password=1q2w3e4r&type=ss&output=ts"
+                    url: "http://ss.bsn12.online/get.php?username=nelton0001&password=1q2w3e4r&type=ss&output=ts&category=TV%20AO%20VIVO"
                 });
                 TV.save("sources", list);
             }

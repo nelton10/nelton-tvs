@@ -118,6 +118,10 @@ The screenshots use demo content only: open movies from the Blender Foundation (
 | Sports, video summaries in the app | Yes | Yes | Yes |
 | Sound delay (AV sync) | The TV's own sound settings | The TV's own sound settings | Yes, in APL TV |
 | Plex, Jellyfin, Emby | Yes | Yes | Yes |
+
+### Browser preview and Cloudflare Pages
+
+The web preview uses HLS.js for live HLS streams. Its Pages Function at `/api/playlist` fetches and rewrites M3U text only; video segments continue directly from the playlist provider to the browser. This avoids browser CORS restrictions on the playlist without relaying video through Cloudflare.
 | Stalker portals | Yes | Yes | Yes |
 | A portal's movies for MAG boxes only | Yes, through APL TV's helper | Yes, through APL TV's helper | Not yet |
 | Stremio | Yes, torrents through the Stremio app | Yes; torrents need a Stremio streaming server | Yes; torrents need a Stremio streaming server |
