@@ -36,6 +36,10 @@ VERSION="$(python3 -c 'import re,sys; print(re.search(r"<widget[^>]*\sversion=\"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
+# Refresh generated web build metadata before checking and packaging. This keeps the web and Tizen
+# packages in sync when a change adds CSS gap rules or edits the launch markup.
+python3 "$ROOT/tools/make-build.py"
+
 # Scripts parse, French complete, one version everywhere, nothing personal tracked.
 python3 "$ROOT/tools/check.py"
 
