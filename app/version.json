@@ -1,8 +1,8 @@
 {
- "version": "1.4.18",
+ "version": "1.4.19",
  "loader": 1,
  "reinstall": "1.0.1",
- "notes": "Add a browser version alongside the TV apps",
+ "notes": "Add browser interface access to Android APK downloads",
  "platforms": {
   "tizen": {
    "reinstall": "1.0.1"

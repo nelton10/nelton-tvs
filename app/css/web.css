@@ -4,6 +4,28 @@ html.is-web { width: 100vw; height: 100vh; overflow: hidden; }
 html.is-web body { transform: scale(var(--web-scale, 1)); transform-origin: top left; }
 html.is-web #av { display: none; }
 html.is-web .pvideo { z-index: 2; }
+.web-apk-link { display: none; }
+html.is-web .web-apk-link {
+    display: block;
+    position: fixed;
+    z-index: 20;
+    right: 56px;
+    bottom: 34px;
+    padding: 13px 20px;
+    border: 1px solid rgba(255,255,255,.24);
+    border-radius: 999px;
+    background: rgba(30,34,42,.9);
+    color: #fff;
+    font: 600 20px/1 "Inter Display", "Segoe UI", sans-serif;
+    text-decoration: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,.35);
+}
+html.is-web .web-apk-link:hover, html.is-web .web-apk-link:focus-visible {
+    background: #fff;
+    color: #111;
+    outline: 3px solid #0a84ff;
+    outline-offset: 3px;
+}
 @media (max-aspect-ratio: 4/3) {
     html.is-web body { transform-origin: top left; }
 }

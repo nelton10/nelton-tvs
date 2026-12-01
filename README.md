@@ -36,7 +36,7 @@ Every change, version by version, is in [Releases](../../releases).
 
 ## Web app (Cloudflare Pages)
 
-The `app/` directory is also a static browser client. To publish it with Cloudflare Pages, connect this repository and set the **root directory** to `app`, leave the build command empty, and use `.` as the output directory. The Samsung, LG and Android app sources remain in their own folders and are not needed to build the website. Browser settings and playlists are stored in that browser's local storage, so they do not automatically sync to a TV or another browser.
+The `app/` directory is also a static browser client. To publish it with Cloudflare Pages, connect this repository and set the **root directory** to `app`, leave the build command empty, and use `.` as the output directory. The Samsung, LG and Android app sources remain in their own folders and are not needed to build the website. The browser page has an **Android APK** link to this fork's GitHub Releases. A downloadable, installable APK appears there after a signed version is published. Browser settings and playlists are stored in that browser's local storage, so they do not automatically sync to a TV or another browser.
 
 The browser uses the same player UI, scaled to fit a desktop window. Stream playback depends on the browser supporting the stream's media format and the provider allowing the browser's cross-origin requests (CORS). APL TV's on-device helper can work around some provider restrictions on supported TV apps; Cloudflare Pages does not provide that helper or relay video traffic. MPEG-TS and providers that block browser requests may therefore play in the TV apps but fail in a browser. Use HLS (`.m3u8`) or another browser-supported format when your provider offers it.
 
