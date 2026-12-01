@@ -147,6 +147,16 @@
             return id === "top" && !D.topReady(key);
         }
         function load(id, keep) {
+            if (D.catalogOf && D.catalogOf("nelton-test-playlist") && D.catalogOf("nelton-test-playlist")._vodDeferred) {
+                var wanted = id;
+                catId = id;
+                TV.setPref(key + "Cat", id);
+                grid.set([], 0);
+                gridClip.querySelector(".vod__gridin").innerHTML = "<div class='empty' style='top:200px;width:1728px'><div class='empty__text'>" + esc(T("Finding these titles in your catalog…")) + "</div></div>";
+                D.loadDeferredVod().then(function (loaded) { if (loaded && visible && catId === wanted) { dirty = true; render(true); } });
+                paintChips();
+                return;
+            }
             keep = keep && id === catId && grid.items.length;
             if (id === "sort" || id === "genres") return;
             catId = id;
@@ -268,6 +278,7 @@
         D.onChange(function (w) {
             if (w === "catalog" || w === "hidden") view.invalidate();
             else if (w === "resume") { if (catId === "watched") dirty = true; else coverStale = true; }
+            else if (w === "catalog" && visible && D.catalogOf && D.catalogOf("nelton-test-playlist") && !D.catalogOf("nelton-test-playlist")._vodDeferred && (!grid.items.length || !D.catalog()[key].items.length)) { dirty = true; render(true); }
             else if ((w === "top" && catId === "top") || (w === "genre" && String(catId).indexOf("g:") === 0)) { if (visible) refreshSoon(); else dirty = true; }
         });
         return view;

@@ -1,8 +1,8 @@
 {
- "version": "1.4.26",
+ "version": "1.4.27",
  "loader": 1,
  "reinstall": "1.0.1",
- "notes": "Load live TV first and defer cached movies and series until needed",
+ "notes": "Wait for deferred movie and series catalogues before opening titles",
  "platforms": {
   "tizen": {
    "reinstall": "1.0.1"
