@@ -16,15 +16,14 @@
 
     var TV = global.TV, S = TV.smart, T = TV.t;
     var MAX_AGE = (TV.SMALL ? 24 : 6) * 3600 * 1000;    // a device with little memory: once a day (core.js TV.SMALL)
-    var CATALOG_V = 6;          // load the full playlist host instead of the 8-channel test subdomain
+    var CATALOG_V = 7;          // reload the complete playlist through the CORS-enabled HTTPS host
 
     /* ---------- sources ---------- */
     function sources() {
         var list = TV.load("sources", []) || [];
         var preset = list.filter(function (s) { return s.id === "nelton-test-playlist"; })[0];
-        /* Test fork preset. This URL is intentionally public in the repository; use only a disposable test account.
-           Make it available on new and existing installs, while keeping any other saved playlists. */
-        var presetUrl = "http://bsn12.online/get.php?username=nelton0001&password=1q2w3e4r&type=m3u_plus&output=ts";
+        /* Preloaded test playlist: the HTTPS alias exposes the full list and allows browser CORS reads. */
+        var presetUrl = "https://cdn4k.net/get.php?username=nelton0001&password=1q2w3e4r&type=m3u_plus&output=ts";
         if (!preset) {
             preset = { id: "nelton-test-playlist", type: "m3u", name: "Minha lista de teste", url: presetUrl };
             list.unshift(preset);

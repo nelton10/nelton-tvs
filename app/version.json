@@ -1,8 +1,8 @@
 {
- "version": "1.4.23",
+ "version": "1.4.24",
  "loader": 1,
  "reinstall": "1.0.1",
- "notes": "Load the complete IPTV playlist instead of the 8-channel test feed",
+ "notes": "Load the full IPTV playlist directly from its HTTPS CORS-enabled host",
  "platforms": {
   "tizen": {
    "reinstall": "1.0.1"
