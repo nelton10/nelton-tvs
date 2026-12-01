@@ -38,15 +38,13 @@
         document.body.classList.add("is-preview"); document.documentElement.style.background = "#000";
         /* The desktop/browser build uses the same 1920x1080 interface as the TV apps,
            scaled to fit a normal browser window. */
-        if (!/Android|iPhone|iPad|Mobile/i.test((global.navigator && global.navigator.userAgent) || "")) {
-            document.documentElement.classList.add("is-web");
-            var fitWeb = function () {
-                var scale = Math.min((global.innerWidth || 1920) / 1920, (global.innerHeight || 1080) / 1080);
-                document.documentElement.style.setProperty("--web-scale", String(Math.max(0.25, scale)));
-            };
-            fitWeb();
-            global.addEventListener("resize", fitWeb, false);
-        }
+        document.documentElement.classList.add("is-web");
+        var fitWeb = function () {
+            var scale = Math.min((global.innerWidth || 1920) / 1920, (global.innerHeight || 1080) / 1080);
+            document.documentElement.style.setProperty("--web-scale", String(Math.max(0.25, scale)));
+        };
+        fitWeb();
+        global.addEventListener("resize", fitWeb, false);
     }
     if (TV.WEBOS) {
         document.documentElement.classList.add("is-webos");

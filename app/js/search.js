@@ -67,6 +67,12 @@
             var s = new TV.Strip({ title: title, items: items.slice(), kind: kind, height: kind === "channel" ? 290 : 440,
                 make: function (it) { return kind === "channel" ? TV.card.channel(it) : TV.card.poster(it); } });
             s.kindOf = kind; s.what = what;
+            s.onPointerFocus = function () { zone = strips.indexOf(s); paint(); };
+            s.onPointerSelect = function () {
+                zone = strips.indexOf(s); paint();
+                if (kind === "channel") TV.live.play(s.current(), s.items);
+                else if (s.current()) TV.detail.open(s.current());
+            };
             strips.push(s); resIn.appendChild(s.root);
             return s;
         }

@@ -11,7 +11,7 @@
     "use strict";
 
     var TV = global.TV, el = TV.el, esc = TV.esc, T = TV.t, D = TV.data;
-    TV.VERSION = "1.4.21";
+    TV.VERSION = "1.4.22";
     TV.DONATE = "https://ko-fi.com/knikt";     // the Ko-fi page for donations (Settings > About, README, .github/FUNDING.yml)
     var BASE = [
         { id: "home", label: T("Home") },
@@ -42,6 +42,7 @@
         nav.innerHTML = "";
         tabEls = TABS.map(function (t) {
             var e = el("div", "tab", t.icon ? TV.icon(t.icon, 30) : esc(t.label));
+            e.addEventListener("click", function () { go(t.id, true); }, false);
             nav.appendChild(e);
             return e;
         });
@@ -283,6 +284,13 @@
     function boot() {
         TV.registerKeys();
         buildTabs();
+        // New browser sessions open on the bundled channel list, even on an older install
+        // that previously remembered Home as its start screen.
+        if (TV.PREVIEW && TV.load("webListsStartV") !== 1) {
+            TV.setPref("startTab", "live");
+            TV.setPref("setupDone", 1);
+            TV.save("webListsStartV", 1);
+        }
         var bootMsg = TV.$("bootMsg");
         TV.pushNav(screen);
         TV.log("APL TV " + TV.VERSION + (global.TV_UPDATE && global.TV_UPDATE.fromBundle ? " (downloaded update, installed " + global.TV_UPDATE.installed + ")" : "") + " starting, " + (TV.PREVIEW ? "preview" : "screen") + ", avplay " + (TV.player.native ? "yes" : "no"));
@@ -290,9 +298,9 @@
         try { if (TV.DEV && navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(function (e) { TV.log("storage " + Math.round(e.usage / 1048576) + " MB used of " + Math.round(e.quota / 1048576) + " MB"); }); } catch (e) {}
         D.start(function (m) { bootMsg.textContent = m; }).then(function () {
             var hasData = D.sources().length && D.catalog() && (D.catalog().live.chans.length || D.catalog().movies.items.length);
-            var tab = TV.pref("startTab") || "home";
+            var tab = TV.pref("startTab") || (TV.PREVIEW ? "live" : "home");
             if (tab === "settings" || tab === "search" || !TV.views[tab] || !TABS.some(function (t) { return t.id === tab; })) tab = "home";
-            go(hasData ? tab : "home", true);
+            go(hasData || TV.PREVIEW ? tab : "home", true);
             // the first start (or the first after this update): how to show the playlist, then the rest
             function offers() {
                 if (TV.pref("setupDone") !== 1 && TV.playlistSetup) setTimeout(function () { TV.playlistSetup(function () { if (hasData) setTimeout(offerResume, 800); }); }, 700);

@@ -171,6 +171,8 @@
             onFocus: function (i, it) { focusItem(it, kind); }
         });
         s.kindOf = kind; s.opts = opts;
+        s.onPointerFocus = function () { zone = strips.indexOf(s); paint(true); };
+        s.onPointerSelect = function () { zone = strips.indexOf(s); paint(true); activate(s.current(), s.kindOf); };
         strips.push(s);
         rowsEl.appendChild(s.root);
     }

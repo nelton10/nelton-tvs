@@ -2,6 +2,10 @@
    original 1920x1080 canvas; desktop browsers scale it to the available view. */
 html.is-web { width: 100vw; height: 100vh; overflow: hidden; }
 html.is-web body { transform: scale(var(--web-scale, 1)); transform-origin: top left; }
+html.is-web, html.is-web body { touch-action: manipulation; }
+html.is-web .tab, html.is-web .chip, html.is-web .card, html.is-web .lcard,
+html.is-web .btn, html.is-web .menu__item, html.is-web .alert__button { cursor: pointer; }
+html.is-web .row__clip, html.is-web .lv__cards, html.is-web .vod__grid { touch-action: pan-y; }
 html.is-web #av { display: none; }
 html.is-web .pvideo { z-index: 2; }
 .web-apk-link { display: none; }

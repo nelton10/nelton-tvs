@@ -26,6 +26,8 @@
             countEl = el("div", "vod__count");
             root.appendChild(chipsEl); root.appendChild(gridClip); root.appendChild(countEl);
             grid = new TV.Grid({ clip: gridClip, cols: 7, cw: 256, ch: 444, viewH: 820, make: TV.card.poster, onFocus: function (i, it) { bgFor(it); } });
+            grid.onPointerFocus = function () { zone = "grid"; grid.setActive(true); paintChips(); };
+            grid.onPointerSelect = function () { zone = "grid"; grid.setActive(true); paintChips(); view.ok(); };
         }
         var bgFor = TV.debounce(function (it) {
             return;                                     // fixed backdrop in the grid: smoother on the screen
@@ -63,6 +65,7 @@
             chipEls = chips.map(function (c) {
                 var e = el("div", "chip" + (c.id === "sort" && sort !== "default" ? " is-on" : ""),
                     (c.id === "sort" ? TV.icon("sort", 24) + "&nbsp;&nbsp;" : c.id === "genres" ? TV.icon("list", 24) + "&nbsp;&nbsp;" : "") + esc(c.name));
+                e.addEventListener("click", function () { chipIndex = chips.indexOf(c); zone = "chips"; paintChips(); view.ok(); }, false);
                 chipStrip.appendChild(e);
                 return e;
             });

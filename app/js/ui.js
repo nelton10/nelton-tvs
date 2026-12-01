@@ -75,6 +75,7 @@
     VList.prototype.current = function () { return this.items[this.index]; };
     VList.prototype.makeRow = function (i) {
         var r = this.render(this.items[i], i);
+        r._aplPointerOwner = this; r._aplPointerIndex = i;
         r.style.position = "absolute"; r.style.left = "0"; r.style.right = "0";
         r.style.top = (this.top + i * this.rowH) + "px";
         this.rows[i] = r;
@@ -180,6 +181,7 @@
         if (prune) for (var k in this.cards) { var i = +k; if (i < first || i >= last) { this.inner.removeChild(this.cards[k]); delete this.cards[k]; if (i === this.marked) this.marked = -1; } }
         for (var j = first; j < last; j++) if (!this.cards[j]) {
             var c = this.render(this.items[j], j);
+            c._aplPointerOwner = this; c._aplPointerIndex = j;
             c.style.left = (j * this.step) + "px";
             this.cards[j] = c; this.inner.appendChild(c);
             if (j === this.index && this.active) { c.classList.add("is-focused"); this.marked = j; }
@@ -241,6 +243,7 @@
     Strip.prototype.grow = function (upTo) {
         for (var i = this.cards.length; i < Math.min(this.items.length, upTo); i++) {
             var c = this.make(this.items[i], i);
+            c._aplPointerOwner = this; c._aplPointerIndex = i;
             this.cards.push(c); this.strip.appendChild(c);
         }
     };
@@ -351,6 +354,7 @@
             var c = this.cards[i];
             if (!c) {
                 c = this.make(this.items[i], i);
+                c._aplPointerOwner = this; c._aplPointerIndex = i;
                 c.style.position = "absolute";
                 c.style.left = (i % this.cols) * this.cw + "px";
                 c.style.top = Math.floor(i / this.cols) * this.ch + "px";
@@ -783,6 +787,59 @@
     });
     global.addEventListener("online", readNet);
     global.addEventListener("offline", readNet);
+
+    /* Browser pointer support for the virtualized rows and grids used by the TV remote UI. */
+    function pointerCard(target) {
+        for (var n = target; n && n !== document; n = n.parentNode) if (n._aplPointerOwner) return n;
+        return null;
+    }
+    function pointerFocus(card) {
+        var owner = card._aplPointerOwner, index = card._aplPointerIndex;
+        if (owner && owner.focus && owner.index !== index) owner.focus(index);
+        if (owner && owner.onPointerFocus) owner.onPointerFocus(index);
+    }
+    var pointerDown = null, ignorePointerClickUntil = 0;
+    global.addEventListener("pointerover", function (e) {
+        if (e.pointerType === "mouse") { var c = pointerCard(e.target); if (c) pointerFocus(c); }
+    }, false);
+    global.addEventListener("pointerdown", function (e) {
+        var c = pointerCard(e.target);
+        if (c) pointerDown = { card: c, x: e.clientX, y: e.clientY, id: e.pointerId };
+    }, false);
+    global.addEventListener("pointerup", function (e) {
+        var p = pointerDown; pointerDown = null;
+        if (!p || p.id !== e.pointerId) return;
+        var dx = e.clientX - p.x, dy = e.clientY - p.y;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 36) return;
+        var owner = p.card._aplPointerOwner, index = p.card._aplPointerIndex, step = 180;
+        if (Math.abs(dx) > Math.abs(dy) * 1.2) {
+            if (owner && typeof owner.step === "number") step = owner.step;
+            else if (owner && typeof owner.step === "function") step = owner.step();
+            var delta = Math.max(1, Math.round(Math.abs(dx) / Math.max(80, step)));
+            if (owner && typeof owner.cols === "number" && owner.move) owner.move(dx < 0 ? "right" : "left");
+            else if (owner && owner.focus) owner.focus(TV.clamp(index + (dx < 0 ? delta : -delta), 0, owner.items.length - 1));
+        } else if (owner && typeof owner.cols === "number" && owner.move) {
+            owner.move(dy < 0 ? "down" : "up");
+        } else if (owner && typeof owner.rowH === "number" && owner.focus) {
+            var rows = Math.max(1, Math.round(Math.abs(dy) / owner.rowH));
+            owner.focus(TV.clamp(index + (dy < 0 ? rows : -rows), 0, owner.items.length - 1));
+        } else if (TV.shell && TV.shell.screen && TV.shell.screen.key) {
+            TV.shell.screen.key(dy < 0 ? TV.KEY.DOWN : TV.KEY.UP);
+        }
+        if (owner && owner.onPointerFocus) owner.onPointerFocus(owner.index);
+        ignorePointerClickUntil = Date.now() + 500;
+        e.preventDefault();
+    }, false);
+    global.addEventListener("click", function (e) {
+        if (Date.now() < ignorePointerClickUntil) { e.preventDefault(); e.stopPropagation(); return; }
+        var c = pointerCard(e.target);
+        if (!c) return;
+        var owner = c._aplPointerOwner, index = c._aplPointerIndex;
+        if (owner && owner.focus && owner.index !== index) owner.focus(index);
+        if (owner && owner.onPointerFocus) owner.onPointerFocus(index);
+        if (owner && owner.onPointerSelect) owner.onPointerSelect(index);
+        else if (owner && owner.onSelect) owner.onSelect(index, owner.items[index]);
+    }, false);
 
     /* ---------- clock ---------- */
     /* Written only when the minute changes: written again every 10 s, the same time made the whole bar at the top

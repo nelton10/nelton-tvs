@@ -39,6 +39,8 @@
         root.appendChild(hint);
         cards = new TV.HList({ clip: cardsBox, inner: inner, step: 336, viewW: 1728, render: renderCard, onFocus: onCardFocus,
             onWindow: function (a, b) { for (var i = a; i < b; i++) { var c = cards.items[i]; if (c) TV.prefetchLogo(c.logo); } } });
+        cards.onPointerFocus = function (i) { zone = "cards"; cards.setActive(true); paintChips(); showInfo(cards.items[i]); };
+        cards.onPointerSelect = function (i) { zone = "cards"; cards.setActive(true); paintChips(); if (cards.items[i]) fullScreen(cards.items[i]); };
         built = true;
     }
 
@@ -87,6 +89,7 @@
         chipEls = cats.map(function (c) {
             var icon = c.id === "fav" ? TV.icon("star", 22) + "&nbsp;&nbsp;" : c.id === "pick" ? TV.icon("list", 22) + "&nbsp;&nbsp;" : c.mine ? TV.icon("tv", 22) + "&nbsp;&nbsp;" : "";
             var e = el("div", "chip", icon + (c.tag ? "<span class='lrow__flag'>" + esc(c.tag) + "</span>" : "") + esc(c.name) + (c.count ? "<span class='chip__n'>" + c.count + "</span>" : ""));
+            e.addEventListener("click", function () { catIndex = cats.indexOf(c); zone = "chips"; paintChips(); loadCategory(); }, false);
             chipStrip.appendChild(e);
             return e;
         });
@@ -607,6 +610,20 @@
          has no HLS, or HLS already failed with this provider (js/live.js playChannel goes back to MPEG-TS then).
        - Still frozen, or already HLS (a 4K stream a Fire TV Stick cannot keep up with): the channel's next lower
          quality, and 4K no longer comes first on this device. */
+    D.onChange(function (what) {
+        if (what !== "catalog" || !visible) return;
+        var hadChannels = cards.items.length > 0;
+        var keep = cats[catIndex] && cats[catIndex].id;
+        cats = categories();
+        catIndex = 0;
+        for (var i = 0; i < cats.length; i++) if (cats[i].id === keep) { catIndex = i; break; }
+        if (!keep) catIndex = Math.min(4, cats.length - 1);
+        buildChips(); paintChips();
+        loadCategory(TV.pref("lastChannel"));
+        if (TV.PREVIEW && !hadChannels && cards.items.length) zone = "cards";
+        cards.setActive(zone === "cards" && TV.shell.focusOn() === "view");
+    });
+
     var frozeAt = {};
     TV.player.onVideoStall = function (dropped) {
         var ch = playing;
